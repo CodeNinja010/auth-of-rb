@@ -1,53 +1,46 @@
-from tkinter.messagebox import RETRY
+import json
+import os
+from flask import Flask,render_template,request
 
-from flask import Flask,render_template, url_for,request
-
-base={'about@google':'sssss'}
-use={}
 app=Flask(__name__)
 
-@app.route('/')
-def home():
-    return render_template('index.html')
+#save in json
+def append_to_json(new_data, filename='bs.json'):
+    """Добавляет данные в JSON файл без перезаписи"""
+    # Проверяем существование файла и читаем данные
+    if os.path.exists(filename):
+        try:
+            with open(filename, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+        except json.JSONDecodeError:
+            data = []
+    else:
+        data = []
 
-@app.route('/auth', methods=['GET', 'POST'])#отслеживание главной странички
-def authorization():
+    # Добавляем новые данные
+    if isinstance(data, list):
+        data.append(new_data)
+    elif isinstance(data, dict):
+        data[str(len(data))] = new_data
+    else:
+        data = [data, new_data]
 
-   if request.method == 'POST':
-       Login = request.form.get('Login')
+    # Записываем обратно
+    with open(filename, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False, indent=4)
 
-       Password = request.form.get('Password')
-       print(Login,Password)
-       if Login == "admin" and Password == "admin":
-           return "Correct"
-       else:
-           for key in base:
-               if key==Login:
-                   if base[key]==Password:
-                       return 'You reg'
+    return True
 
-                   else:
-                       return 'your not password'
-               else:
-                   return "Your not in base"
-   return render_template('auth.html')
+@app.route('/', methods=['GET', 'POST'])
+def auth():
+    user={}
+    loggin=request.form.get('log')
+    pasw=request.form.get('pasw')
+    user[loggin]=pasw
+    append_to_json(user)
 
-@app.route('/reg', methods=['GET','POST'])
-def register():
-    email=request.form.get('log')
-    pasw=request.form.get('paswd')
-    user=request.form.get('user')
+    return render_template('rbauth.html')
 
-    print(email,pasw,user)
-    return render_template('reg.html')
-
-@app.route('/tov1')
-def tov1():
-    return render_template('tovar.html')
-
-@app.route('/about')
-def about():
-    return render_template('about.html')
 
 if __name__=='__main__':
     app.run(debug=True)#вывод ошибок на сайте
